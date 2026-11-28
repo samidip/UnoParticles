@@ -1,0 +1,346 @@
+﻿<Page x:Class="UnoParticles.MainPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:utu="using:Uno.Toolkit.UI"
+      xmlns:controls="using:UnoParticles.Controls"
+      xmlns:models="using:UnoParticles.Models"
+      xmlns:rendering="using:UnoParticles.Rendering"
+      Background="{ThemeResource BackgroundBrush}">
+
+  <Grid x:Name="LayoutRoot"
+        utu:SafeArea.Insets="VisibleBounds">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition x:Name="StageColumn" Width="*" />
+      <ColumnDefinition x:Name="PaneColumn" Width="380" />
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition x:Name="StageRow" Height="*" />
+      <RowDefinition x:Name="PaneRow" Height="0" />
+    </Grid.RowDefinitions>
+
+    <VisualStateManager.VisualStateGroups>
+      <VisualStateGroup>
+        <VisualState x:Name="Wide">
+          <VisualState.StateTriggers>
+            <AdaptiveTrigger MinWindowWidth="905" />
+          </VisualState.StateTriggers>
+        </VisualState>
+        <VisualState x:Name="Narrow">
+          <VisualState.StateTriggers>
+            <AdaptiveTrigger MinWindowWidth="0" />
+          </VisualState.StateTriggers>
+          <VisualState.Setters>
+            <Setter Target="PaneColumn.Width" Value="0" />
+            <Setter Target="PaneRow.Height" Value="*" />
+            <Setter Target="Pane.(Grid.Row)" Value="1" />
+            <Setter Target="Pane.(Grid.Column)" Value="0" />
+            <Setter Target="Pane.BorderThickness" Value="0,1,0,0" />
+          </VisualState.Setters>
+        </VisualState>
+      </VisualStateGroup>
+    </VisualStateManager.VisualStateGroups>
+
+    <!-- ============ Stage: WebGPU surface + XAML overlay ============ -->
+    <Grid x:Name="Stage">
+      <rendering:GravityParticlesCanvas x:Name="Simulation"
+                                        AutomationProperties.AutomationId="SimulationCanvas"
+                                        Wells="{x:Bind ViewModel.Wells}"
+                                        ParticleCount="{x:Bind ViewModel.SelectedParticleCount.Count, Mode=OneWay}"
+                                        ForceLaw="{x:Bind ViewModel.SelectedForceLaw.Id, Mode=OneWay}"
+                                        Gravity="{x:Bind ViewModel.Gravity, Mode=OneWay}"
+                                        Swirl="{x:Bind ViewModel.Swirl, Mode=OneWay}"
+                                        Damping="{x:Bind ViewModel.Damping, Mode=OneWay}"
+                                        Trail="{x:Bind ViewModel.Trail, Mode=OneWay}"
+                                        PointSize="{x:Bind ViewModel.PointSize, Mode=OneWay}"
+                                        Brightness="{x:Bind ViewModel.Brightness, Mode=OneWay}"
+                                        TimeScale="{x:Bind ViewModel.TimeScale, Mode=OneWay}"
+                                        SlowColor="{x:Bind ViewModel.SelectedPalette.Slow, Mode=OneWay}"
+                                        FastColor="{x:Bind ViewModel.SelectedPalette.Fast, Mode=OneWay}"
+                                        IsPaused="{x:Bind ViewModel.IsPaused, Mode=OneWay}"
+                                        SeedVersion="{x:Bind ViewModel.SeedVersion, Mode=OneWay}" />
+
+      <!-- Wells are plain XAML, composited on top of the GPU texture -->
+      <Canvas x:Name="WellLayer"
+              AutomationProperties.AutomationId="WellLayer"
+              Background="Transparent"
+              PointerPressed="OnWellLayerPointerPressed"
+              PointerMoved="OnWellLayerPointerMoved"
+              PointerReleased="OnWellLayerPointerReleased"
+              PointerCanceled="OnWellLayerPointerReleased"
+              DoubleTapped="OnWellLayerDoubleTapped"
+              RightTapped="OnWellLayerRightTapped"
+              SizeChanged="OnWellLayerSizeChanged" />
+
+      <!-- HUD -->
+      <StackPanel Margin="24"
+                  Spacing="12"
+                  HorizontalAlignment="Left"
+                  VerticalAlignment="Top"
+                  IsHitTestVisible="False">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Gravity Wells"
+                     Style="{StaticResource HeadlineSmall}"
+                     Foreground="{ThemeResource OnSurfaceBrush}" />
+          <TextBlock Text="WGSL compute · Uno Platform WebGPU"
+                     Style="{StaticResource BodyMedium}"
+                     Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal"
+                    Spacing="8">
+          <Border Style="{StaticResource HudChipStyle}">
+            <TextBlock Style="{StaticResource HudChipTextStyle}">
+              <Run Text="{x:Bind Simulation.FramesPerSecond, Mode=OneWay}" />
+              <Run Text=" fps" />
+            </TextBlock>
+          </Border>
+          <Border Style="{StaticResource HudChipStyle}">
+            <TextBlock Style="{StaticResource HudChipTextStyle}">
+              <Run Text="{x:Bind ViewModel.SelectedParticleCount.Label, Mode=OneWay}" />
+              <Run Text=" particles" />
+            </TextBlock>
+          </Border>
+          <Border Style="{StaticResource HudChipStyle}">
+            <TextBlock Style="{StaticResource HudChipTextStyle}">
+              <Run Text="{x:Bind ViewModel.WellCount, Mode=OneWay}" />
+              <Run Text=" wells" />
+            </TextBlock>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+
+      <TextBlock Margin="24"
+                 HorizontalAlignment="Left"
+                 VerticalAlignment="Bottom"
+                 IsHitTestVisible="False"
+                 TextWrapping="Wrap"
+                 Style="{StaticResource BodySmall}"
+                 Foreground="{ThemeResource OnSurfaceVariantBrush}"
+                 Text="Drag a well to move it · Right-click to flip attract/repel · Double-tap empty space to add, a well to remove" />
+
+      <!-- Shown when the app didn't get the WebGPU backend (e.g. Skia fallback) -->
+      <Border x:Name="UnavailableBanner"
+              Visibility="Collapsed"
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              MaxWidth="420"
+              Padding="24"
+              CornerRadius="16"
+              Background="{ThemeResource ErrorContainerBrush}">
+        <TextBlock TextWrapping="Wrap"
+                   Style="{StaticResource BodyLarge}"
+                   Foreground="{ThemeResource OnErrorContainerBrush}"
+                   Text="WebGPU isn't available here, so the app fell back to Skia. Try a WebGPU-capable GPU or browser." />
+      </Border>
+    </Grid>
+
+    <!-- ============ Control pane: XAML properties feeding the shader ============ -->
+    <Border x:Name="Pane"
+            Grid.Column="1"
+            Background="{ThemeResource SurfaceBrush}"
+            BorderBrush="{ThemeResource OutlineVariantBrush}"
+            BorderThickness="1,0,0,0">
+      <ScrollViewer>
+        <StackPanel Padding="24"
+                    Spacing="24">
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="Shader uniforms"
+                       Style="{StaticResource TitleLarge}"
+                       Foreground="{ThemeResource OnSurfaceBrush}" />
+            <TextBlock Text="Every control below is a XAML binding to a dependency property on the WebGPU element. Each frame they're packed into a uniform buffer the WGSL reads."
+                       TextWrapping="Wrap"
+                       Style="{StaticResource BodyMedium}"
+                       Foreground="{ThemeResource OnSurfaceVariantBrush}" />
+          </StackPanel>
+
+          <!-- Physics -->
+          <StackPanel Style="{StaticResource PaneSectionStyle}">
+            <TextBlock Text="Physics"
+                       Style="{StaticResource SectionHeaderTextStyle}" />
+
+            <ComboBox Header="Force law"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.AutomationId="ForceLawCombo"
+                      ItemsSource="{x:Bind ViewModel.ForceLaws}"
+                      SelectedItem="{x:Bind ViewModel.SelectedForceLaw, Mode=TwoWay}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="models:ForceLawOption">
+                  <StackPanel Orientation="Horizontal"
+                              Spacing="8">
+                    <TextBlock Text="{x:Bind Name}" />
+                    <TextBlock Text="{x:Bind Formula}"
+                               Foreground="{ThemeResource PrimaryBrush}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <controls:LabeledSlider Header="Gravity"
+                                    Uniform="P.gravity"
+                                    AutomationProperties.AutomationId="GravitySlider"
+                                    Minimum="0"
+                                    Maximum="3"
+                                    Value="{x:Bind ViewModel.Gravity, Mode=TwoWay}" />
+            <controls:LabeledSlider Header="Swirl"
+                                    Uniform="P.swirl"
+                                    AutomationProperties.AutomationId="SwirlSlider"
+                                    Minimum="-1.5"
+                                    Maximum="1.5"
+                                    Value="{x:Bind ViewModel.Swirl, Mode=TwoWay}" />
+            <controls:LabeledSlider Header="Damping"
+                                    Uniform="P.damping"
+                                    AutomationProperties.AutomationId="DampingSlider"
+                                    Minimum="0.95"
+                                    Maximum="1"
+                                    StepFrequency="0.001"
+                                    Decimals="3"
+                                    Value="{x:Bind ViewModel.Damping, Mode=TwoWay}" />
+            <controls:LabeledSlider Header="Time scale"
+                                    Uniform="P.dt"
+                                    AutomationProperties.AutomationId="TimeScaleSlider"
+                                    Minimum="0"
+                                    Maximum="3"
+                                    Value="{x:Bind ViewModel.TimeScale, Mode=TwoWay}" />
+            <Grid>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Pause compute pass"
+                           Style="{StaticResource LabelLarge}"
+                           Foreground="{ThemeResource OnSurfaceBrush}" />
+                <TextBlock Text="skips DispatchWorkgroups"
+                           Style="{StaticResource UniformNameTextStyle}" />
+              </StackPanel>
+              <ToggleSwitch HorizontalAlignment="Right"
+                            AutomationProperties.AutomationId="PauseToggle"
+                            AutomationProperties.Name="Pause compute pass"
+                            IsOn="{x:Bind ViewModel.IsPaused, Mode=TwoWay}" />
+            </Grid>
+          </StackPanel>
+
+          <!-- Look -->
+          <StackPanel Style="{StaticResource PaneSectionStyle}">
+            <TextBlock Text="Look"
+                       Style="{StaticResource SectionHeaderTextStyle}" />
+
+            <ComboBox Header="Particles"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.AutomationId="ParticleCountCombo"
+                      ItemsSource="{x:Bind ViewModel.ParticleCounts}"
+                      SelectedItem="{x:Bind ViewModel.SelectedParticleCount, Mode=TwoWay}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="models:ParticleCountOption">
+                  <TextBlock Text="{x:Bind Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <ComboBox Header="Palette"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.AutomationId="PaletteCombo"
+                      ItemsSource="{x:Bind ViewModel.Palettes}"
+                      SelectedItem="{x:Bind ViewModel.SelectedPalette, Mode=TwoWay}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="models:ParticlePalette">
+                  <StackPanel Orientation="Horizontal"
+                              Spacing="12">
+                    <Border Width="48"
+                            Height="16"
+                            CornerRadius="8"
+                            VerticalAlignment="Center">
+                      <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0.5"
+                                             EndPoint="1,0.5">
+                          <GradientStop Offset="0"
+                                        Color="{x:Bind Slow}" />
+                          <GradientStop Offset="1"
+                                        Color="{x:Bind Fast}" />
+                        </LinearGradientBrush>
+                      </Border.Background>
+                    </Border>
+                    <TextBlock Text="{x:Bind Name}"
+                               VerticalAlignment="Center" />
+                  </StackPanel>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+
+            <controls:LabeledSlider Header="Point size"
+                                    Uniform="P.pointSize"
+                                    AutomationProperties.AutomationId="PointSizeSlider"
+                                    Minimum="1"
+                                    Maximum="8"
+                                    StepFrequency="0.1"
+                                    Decimals="1"
+                                    Value="{x:Bind ViewModel.PointSize, Mode=TwoWay}" />
+            <controls:LabeledSlider Header="Brightness"
+                                    Uniform="P.brightness"
+                                    AutomationProperties.AutomationId="BrightnessSlider"
+                                    Minimum="0.02"
+                                    Maximum="1"
+                                    Value="{x:Bind ViewModel.Brightness, Mode=TwoWay}" />
+            <controls:LabeledSlider Header="Trails"
+                                    Uniform="P.fade = 1 − trail"
+                                    AutomationProperties.AutomationId="TrailSlider"
+                                    Minimum="0"
+                                    Maximum="0.98"
+                                    Value="{x:Bind ViewModel.Trail, Mode=TwoWay}" />
+          </StackPanel>
+
+          <!-- Wells -->
+          <StackPanel Style="{StaticResource PaneSectionStyle}">
+            <TextBlock Text="Wells"
+                       Style="{StaticResource SectionHeaderTextStyle}" />
+            <Grid ColumnSpacing="8"
+                  RowSpacing="8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <Button Content="Add well"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.AutomationId="AddWellButton"
+                      Style="{StaticResource FilledButtonStyle}"
+                      Command="{x:Bind ViewModel.AddWellCommand}" />
+              <Button Grid.Column="1"
+                      Content="Invert all"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.AutomationId="InvertWellsButton"
+                      Style="{StaticResource FilledTonalButtonStyle}"
+                      Command="{x:Bind ViewModel.InvertWellsCommand}" />
+              <Button Grid.Row="1"
+                      Content="Re-seed"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.AutomationId="ReseedButton"
+                      Style="{StaticResource OutlinedButtonStyle}"
+                      Command="{x:Bind ViewModel.ReseedCommand}" />
+              <Button Grid.Row="1"
+                      Grid.Column="1"
+                      Content="Reset"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.AutomationId="ResetButton"
+                      Style="{StaticResource OutlinedButtonStyle}"
+                      Command="{x:Bind ViewModel.ResetSceneCommand}" />
+            </Grid>
+          </StackPanel>
+
+          <!-- Source -->
+          <Expander HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    AutomationProperties.AutomationId="ShaderSourceExpander"
+                    Header="WGSL compute shader">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Disabled"
+                          HorizontalScrollMode="Enabled">
+              <TextBlock Text="{x:Bind ComputeShaderSource}"
+                         Style="{StaticResource CodeTextStyle}"
+                         IsTextSelectionEnabled="True" />
+            </ScrollViewer>
+          </Expander>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</Page>

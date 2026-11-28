@@ -1,0 +1,39 @@
+<UserControl x:Class="UnoParticles.Controls.LabeledSlider"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:UnoParticles.Controls">
+  <Grid RowSpacing="0">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="Auto" />
+    </Grid.ColumnDefinitions>
+
+    <StackPanel Spacing="0">
+      <TextBlock Text="{x:Bind Header, Mode=OneWay}"
+                 Style="{StaticResource LabelLarge}"
+                 Foreground="{ThemeResource OnSurfaceBrush}" />
+      <TextBlock Text="{x:Bind Uniform, Mode=OneWay}"
+                 Style="{StaticResource UniformNameTextStyle}" />
+    </StackPanel>
+
+    <Border Grid.Column="1"
+            Style="{StaticResource ValueChipStyle}">
+      <TextBlock Text="{x:Bind local:LabeledSlider.Format(Value, Decimals), Mode=OneWay}"
+                 Style="{StaticResource ValueChipTextStyle}" />
+    </Border>
+
+    <!-- Value is synced in code-behind so range clamping during load can't overwrite the bound value -->
+    <Slider x:Name="PartSlider"
+            Grid.Row="1"
+            Grid.ColumnSpan="2"
+            AutomationProperties.Name="{x:Bind Header, Mode=OneWay}"
+            Minimum="{x:Bind Minimum, Mode=OneWay}"
+            Maximum="{x:Bind Maximum, Mode=OneWay}"
+            StepFrequency="{x:Bind StepFrequency, Mode=OneWay}"
+            ValueChanged="OnSliderValueChanged" />
+  </Grid>
+</UserControl>

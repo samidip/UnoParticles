@@ -1,0 +1,73 @@
+<Application x:Class="UnoParticles.App"
+       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+       xmlns:um="using:Uno.Material"
+       RequestedTheme="Dark">
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <!-- Load WinUI resources -->
+        <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+        <utum:MaterialToolkitTheme
+          xmlns:utum="using:Uno.Toolkit.UI.Material"
+          ColorOverrideSource="ms-appx:///Styles/ColorPaletteOverride.xaml">
+          <!-- NOTE: You can override the default Roboto font by providing your font assets here. -->
+          <!-- <utum:MaterialToolkitTheme.FontOverrideDictionary>
+            <ResourceDictionary>
+              <FontFamily x:Key="DefaultFontFamily">ms-appx:///Assets/Fonts/MyFont.ttf#MyFont</FontFamily>
+            </ResourceDictionary>
+          </utum:MaterialToolkitTheme.FontOverrideDictionary> -->
+        </utum:MaterialToolkitTheme>
+      </ResourceDictionary.MergedDictionaries>
+
+      <Style x:Key="PaneSectionStyle" TargetType="StackPanel">
+        <Setter Property="Spacing" Value="16" />
+      </Style>
+
+      <Style x:Key="SectionHeaderTextStyle" TargetType="TextBlock" BasedOn="{StaticResource TitleSmall}">
+        <Setter Property="Foreground" Value="{ThemeResource PrimaryBrush}" />
+      </Style>
+
+      <Style x:Key="UniformNameTextStyle" TargetType="TextBlock" BasedOn="{StaticResource LabelSmall}">
+        <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,Menlo,monospace" />
+        <Setter Property="Foreground" Value="{ThemeResource OnSurfaceVariantBrush}" />
+      </Style>
+
+      <Style x:Key="ValueChipStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource SecondaryContainerBrush}" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="12,4" />
+        <Setter Property="MinWidth" Value="56" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+      </Style>
+
+      <Style x:Key="ValueChipTextStyle" TargetType="TextBlock" BasedOn="{StaticResource LabelLarge}">
+        <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,Menlo,monospace" />
+        <Setter Property="Foreground" Value="{ThemeResource OnSecondaryContainerBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+      </Style>
+
+      <Style x:Key="HudChipStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource OutlineVariantBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="Opacity" Value="0.9" />
+      </Style>
+
+      <Style x:Key="HudChipTextStyle" TargetType="TextBlock" BasedOn="{StaticResource LabelLarge}">
+        <Setter Property="Foreground" Value="{ThemeResource OnSurfaceBrush}" />
+      </Style>
+
+      <Style x:Key="CodeTextStyle" TargetType="TextBlock" BasedOn="{StaticResource BodySmall}">
+        <Setter Property="FontFamily" Value="Cascadia Mono,Consolas,Menlo,monospace" />
+        <Setter Property="Foreground" Value="{ThemeResource OnSurfaceBrush}" />
+        <Setter Property="Padding" Value="0,0,0,12" />
+      </Style>
+
+    </ResourceDictionary>
+  </Application.Resources>
+
+</Application>

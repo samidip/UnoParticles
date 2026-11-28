@@ -1,0 +1,10 @@
+{
+  "background_color": "#ffffff",
+  "description": "UnoParticles",
+  "display": "standalone",
+  "name": "UnoParticles",
+  "short_name": "UnoParticles",
+  "start_url": "/index.html",
+  "theme_color": "#ffffff",
+  "scope": "/"
+}
